@@ -24,6 +24,7 @@ supabase/migrations/001_profiles.sql
 supabase/migrations/002_academy_schema.sql
 supabase/migrations/003_admin_management.sql
 supabase/migrations/004_student_portal.sql
+supabase/migrations/005_flutterwave_payments.sql
 ```
 
 Migration 002 creates the academy tables, indexes, seed departments and the
@@ -36,6 +37,30 @@ metadata, audit logs and private Storage buckets for future course assets.
 
 Migration 004 adds student profile fields, private profile-avatar storage,
 notifications and student-safe assignment submission policies.
+
+Migration 005 adds pending orders, payments, payment events, currency support,
+and ownership policies for payment history. It does not create fake payments or
+enrolments.
+
+## Flutterwave setup
+
+Add these server/environment variables in local development and Vercel:
+
+- `NEXT_PUBLIC_FLW_PUBLIC_KEY` (optional for hosted checkout)
+- `FLW_SECRET_KEY` (server only)
+- `FLW_SECRET_HASH` (server only; the same secret hash configured in Flutterwave Webhooks)
+- `NEXT_PUBLIC_APP_URL`
+
+Set the Flutterwave webhook URL to:
+
+```text
+https://your-domain.com/api/payments/webhook
+```
+
+Use Flutterwave test mode and test credentials first. The callback and webhook
+both independently verify the transaction with Flutterwave, compare reference,
+amount and currency, and only then create the enrolment. Repeated webhook
+deliveries are idempotent.
 
 ## 3. Configure Auth URLs
 

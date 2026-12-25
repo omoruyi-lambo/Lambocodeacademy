@@ -69,7 +69,7 @@ export function CourseCard({ course, currency = "NGN", className }) {
           {level ? (
             <Badge variant="accent">{level}</Badge>
           ) : null}
-          <Badge variant="outline">Coming Soon</Badge>
+          <Badge variant="outline">{course.status === "available" ? "Available" : course.status === "draft" ? "Draft" : "Coming Soon"}</Badge>
         </div>
 
         <h3 className="text-base font-semibold leading-snug text-navy">{title}</h3>

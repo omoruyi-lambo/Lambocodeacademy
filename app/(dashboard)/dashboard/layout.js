@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { Bell, BookOpen, ClipboardList, LayoutDashboard, Settings, UserRound } from "lucide-react";
+import { Bell, BookOpen, ClipboardList, LayoutDashboard, Settings, UserRound, CreditCard } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { requireAuth } from "@/lib/auth/index";
 import { getStudentContext } from "@/lib/data/student-server";
 import { ResponsiveSidebar } from "@/components/dashboard/ResponsiveSidebar";
 
 export const dynamic = "force-dynamic";
-const nav = [["/dashboard", "Overview", LayoutDashboard], ["/dashboard/courses", "My Courses", BookOpen], ["/courses", "Explore Courses", BookOpen], ["/dashboard/assignments", "Assignments", ClipboardList], ["/dashboard/notifications", "Notifications", Bell], ["/dashboard/profile", "My Profile", UserRound], ["/dashboard/settings", "Settings", Settings]];
+const nav = [["/dashboard", "Overview", LayoutDashboard], ["/dashboard/courses", "My Courses", BookOpen], ["/courses", "Explore Courses", BookOpen], ["/dashboard/assignments", "Assignments", ClipboardList], ["/dashboard/payments", "Payment history", CreditCard], ["/dashboard/notifications", "Notifications", Bell], ["/dashboard/profile", "My Profile", UserRound], ["/dashboard/settings", "Settings", Settings]];
 
 export default async function StudentDashboardLayout({ children }) {
   await requireAuth("/dashboard");
