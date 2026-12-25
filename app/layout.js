@@ -1,6 +1,7 @@
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 
 export const metadata = {
   title: {
@@ -15,9 +16,12 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body className="min-h-dvh flex flex-col bg-surface text-ink">
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <SiteChrome
+          header={<Header />}
+          footer={<Footer />}
+        >
+          {children}
+        </SiteChrome>
       </body>
     </html>
   );
