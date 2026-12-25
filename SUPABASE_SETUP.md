@@ -23,6 +23,7 @@ Run these in order from the Supabase SQL editor or with the Supabase CLI:
 supabase/migrations/001_profiles.sql
 supabase/migrations/002_academy_schema.sql
 supabase/migrations/003_admin_management.sql
+supabase/migrations/004_student_portal.sql
 ```
 
 Migration 002 creates the academy tables, indexes, seed departments and the
@@ -32,6 +33,9 @@ enrolments.
 
 Migration 003 adds admin course-management status values, modules, curriculum
 metadata, audit logs and private Storage buckets for future course assets.
+
+Migration 004 adds student profile fields, private profile-avatar storage,
+notifications and student-safe assignment submission policies.
 
 ## 3. Configure Auth URLs
 

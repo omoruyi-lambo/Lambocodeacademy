@@ -1,0 +1,4 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+
+export async function POST(request) { const supabase = await createClient(); const { data: { user } } = await supabase.auth.getUser(); if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 }); const body = await request.json(); if (!body.lesson_id) return NextResponse.json({ error: "lesson_id is required." }, { status: 422 }); const { data, error } = await supabase.from("lesson_progress").upsert({ student_id: user.id, lesson_id: body.lesson_id, completed: Boolean(body.completed), last_position: Math.max(0, Number(body.last_position) || 0), updated_at: new Date().toISOString() }, { onConflict: "student_id,lesson_id" }).select().single(); if (error) return NextResponse.json({ error: error.message }, { status: 400 }); return NextResponse.json({ progress: data }); }

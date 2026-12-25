@@ -1,0 +1,4 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+
+export async function POST(request) { const supabase = await createClient(); const { data: { user } } = await supabase.auth.getUser(); if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 }); const body = await request.json(); if (!body.assignment_id || !String(body.submission_text || "").trim()) return NextResponse.json({ error: "A written response is required." }, { status: 422 }); const { data, error } = await supabase.from("assignment_submissions").upsert({ assignment_id: body.assignment_id, student_id: user.id, submission_text: String(body.submission_text).trim(), status: "submitted", submitted_at: new Date().toISOString() }, { onConflict: "assignment_id,student_id" }).select().single(); if (error) return NextResponse.json({ error: error.message }, { status: 400 }); return NextResponse.json({ submission: data }); }
