@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { BarChart3, BookOpen, Building2, ClipboardList, GraduationCap, Layers3, Settings, Users, CreditCard, Bell } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { requireAdmin } from "@/lib/auth/index";
 import { ResponsiveSidebar } from "@/components/dashboard/ResponsiveSidebar";
@@ -7,17 +6,17 @@ import { ResponsiveSidebar } from "@/components/dashboard/ResponsiveSidebar";
 export const dynamic = "force-dynamic";
 
 const links = [
-  ["/admin", "Overview", BarChart3],
-  ["/admin/courses", "Courses", BookOpen],
-  ["/admin/departments", "Departments", Building2],
-  ["/admin/curriculum", "Lessons & curriculum", Layers3],
-  ["/admin/students", "Students", Users],
-  ["/admin/instructors", "Instructors", GraduationCap],
-  ["/admin/enrolments", "Enrolments", ClipboardList],
-  ["/admin/assignments", "Assignments", ClipboardList],
-  ["/admin/settings", "Settings", Settings],
-  ["/admin/payments", "Payments", CreditCard],
-  ["/admin/notifications", "Notifications", Bell],
+  ["/admin", "Overview", "BarChart3"],
+  ["/admin/courses", "Courses", "BookOpen"],
+  ["/admin/departments", "Departments", "Building2"],
+  ["/admin/curriculum", "Lessons & curriculum", "Layers3"],
+  ["/admin/students", "Students", "Users"],
+  ["/admin/instructors", "Instructors", "GraduationCap"],
+  ["/admin/enrolments", "Enrolments", "ClipboardList"],
+  ["/admin/assignments", "Assignments", "ClipboardList"],
+  ["/admin/settings", "Settings", "Settings"],
+  ["/admin/payments", "Payments", "CreditCard"],
+  ["/admin/notifications", "Notifications", "Bell"],
 ];
 
 export default async function AdminLayout({ children }) {
