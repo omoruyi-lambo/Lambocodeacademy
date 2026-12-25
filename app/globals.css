@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+/* Lambo Code Academy design tokens */
+@theme {
+  /* Brand palette */
+  --color-navy: #1d2b3c;
+  --color-navy-deep: #14202d;
+  --color-orange: #f57c20;
+  --color-orange-dark: #d9640e;
+  --color-ink: #172333;
+  --color-surface: #f5f7fa;
+
+  /* Typography */
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-orange);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-orange);
+    color: #fff;
+  }
+}
