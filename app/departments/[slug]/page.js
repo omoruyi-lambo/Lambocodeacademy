@@ -4,6 +4,8 @@ import { CourseGrid } from "@/components/course/CourseGrid";
 import { getDatabaseCourses } from "@/lib/data/courses-server";
 import { getCategoryLabel, CATEGORIES } from "@/lib/data/categories";
 
+export const dynamic = "force-dynamic";
+
 export function generateStaticParams() { return CATEGORIES.map(({ id }) => ({ slug: id })); }
 export async function generateMetadata({ params }) { const { slug } = await params; return { title: getCategoryLabel(slug), description: `Explore ${getCategoryLabel(slug)} courses at Lambo Code Academy.` }; }
 

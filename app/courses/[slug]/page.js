@@ -10,6 +10,8 @@ import { formatCurrency } from "@/lib/utils/format";
 import { getDatabaseCourses } from "@/lib/data/courses-server";
 import { getCategoryLabel } from "@/lib/data/categories";
 
+export const dynamic = "force-dynamic";
+
 export function generateStaticParams() { return []; }
 export const dynamicParams = true;
 export async function generateMetadata({ params }) { const { slug } = await params; const { courses } = await getDatabaseCourses({ slug }); const course = courses[0]; return course ? { title: course.title, description: course.summary } : { title: "Course not found" }; }
