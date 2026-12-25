@@ -18,6 +18,7 @@ function coursePayload(body, partial = false) {
   if (body.requirements !== undefined) payload.requirements = cleanList(body.requirements);
   if (body.intended_audience !== undefined) payload.intended_audience = String(body.intended_audience ?? "").trim();
   if (body.instructor_id !== undefined) payload.instructor_id = body.instructor_id || null;
+  if (body.is_featured !== undefined) payload.is_featured = Boolean(body.is_featured);
   return payload;
 }
 
@@ -44,6 +45,10 @@ export async function POST(request) {
   const payload = coursePayload(await request.json());
   const validationError = validate(payload);
   if (validationError) return NextResponse.json({ error: validationError }, { status: 422 });
+  if (payload.is_featured) {
+    const { count } = await context.supabase.from("courses").select("id", { count: "exact", head: true }).eq("is_featured", true);
+    if ((count ?? 0) >= 3) return NextResponse.json({ error: "You can feature a maximum of three homepage courses." }, { status: 409 });
+  }
   const { data, error } = await context.supabase.from("courses").insert(payload).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   await context.supabase.from("audit_logs").insert({ actor_id: context.user.id, action: "course.created", entity_type: "course", entity_id: data.id, metadata: { title: data.title, status: data.status } });
@@ -58,6 +63,10 @@ export async function PATCH(request) {
   const payload = coursePayload(body, true);
   const validationError = validate({ ...payload, title: payload.title ?? "existing", slug: payload.slug ?? "existing", department_id: payload.department_id ?? "existing" });
   if (validationError) return NextResponse.json({ error: validationError }, { status: 422 });
+  if (payload.is_featured) {
+    const { count } = await context.supabase.from("courses").select("id", { count: "exact", head: true }).eq("is_featured", true).neq("id", body.id);
+    if ((count ?? 0) >= 3) return NextResponse.json({ error: "You can feature a maximum of three homepage courses." }, { status: 409 });
+  }
   const { data, error } = await context.supabase.from("courses").update(payload).eq("id", body.id).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   await context.supabase.from("audit_logs").insert({ actor_id: context.user.id, action: data.status === "available" ? "course.published" : "course.updated", entity_type: "course", entity_id: data.id, metadata: payload });
