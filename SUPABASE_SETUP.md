@@ -22,6 +22,7 @@ Run these in order from the Supabase SQL editor or with the Supabase CLI:
 ```text
 supabase/migrations/001_profiles.sql
 supabase/migrations/002_academy_schema.sql
+supabase/migrations/003_admin_management.sql
 ```
 
 Migration 002 creates the academy tables, indexes, seed departments and the
@@ -29,13 +30,16 @@ nine approved Coming Soon courses. It also enables RLS and adds policies for
 students, instructors and admins. It does not create lessons, prices or fake
 enrolments.
 
+Migration 003 adds admin course-management status values, modules, curriculum
+metadata, audit logs and private Storage buckets for future course assets.
+
 ## 3. Configure Auth URLs
 
 In Supabase → Authentication → URL Configuration, add:
 
 - Site URL: `http://localhost:3000` during local development
-- Redirect URL: `http://localhost:3000/auth/callback`
-- Redirect URL: `http://localhost:3000/auth/callback?next=/update-password`
+- Redirect URL: `https://lambocodeacademy.vercel.app/auth/callback`
+- Redirect URL: `https://lambocodeacademy.vercel.app/auth/callback?next=/update-password`
 
 For production, replace these with the deployed domain. The existing auth
 flows use Supabase email confirmation and password recovery; no passwords are
