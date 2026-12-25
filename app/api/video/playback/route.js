@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { createPlaybackToken, getVideoStatus, playbackUrls } from "@/lib/video/provider";
+import { createPlaybackToken, getVideoStatus } from "@/lib/video/provider";
 
 export async function GET(request) {
   const supabase = await createClient();
@@ -17,21 +17,22 @@ export async function GET(request) {
     const { data: enrollment } = await supabase.from("enrollments").select("id").eq("student_id", user.id).eq("course_id", lesson.course_id).eq("enrollment_status", "enrolled").maybeSingle();
     if (!enrollment) return NextResponse.json({ error: "You must be enrolled in this course." }, { status: 403 });
   }
-  const { data: video } = await supabase.from("lesson_videos").select("provider, provider_asset_id, processing_status, thumbnail_url").eq("lesson_id", lessonId).maybeSingle();
+  const { data: video } = await supabase.from("lesson_videos").select("provider, provider_asset_id, playback_id, processing_status, thumbnail_url, metadata").eq("lesson_id", lessonId).maybeSingle();
   if (!video) return NextResponse.json({ error: "No video has been attached to this lesson." }, { status: 404 });
-  if (video.processing_status !== "ready") {
+  if (video.processing_status !== "ready" || !video.playback_id) {
     try {
-      const status = await getVideoStatus(video.provider_asset_id);
-      await supabase.from("lesson_videos").update({ processing_status: status.processingStatus, duration_seconds: status.durationSeconds, thumbnail_url: status.thumbnailUrl || video.thumbnail_url, updated_at: new Date().toISOString() }).eq("lesson_id", lessonId);
-      video.processing_status = status.processingStatus;
+      const status = await getVideoStatus(video.provider_asset_id, video.metadata?.mux_upload_id);
+      await supabase.from("lesson_videos").update({ provider_asset_id: status.assetId, playback_id: status.playbackId, processing_status: status.processingStatus, duration_seconds: status.durationSeconds, thumbnail_url: status.thumbnailUrl || video.thumbnail_url, updated_at: new Date().toISOString() }).eq("lesson_id", lessonId);
+      Object.assign(video, { provider_asset_id: status.assetId, playback_id: status.playbackId, processing_status: status.processingStatus, thumbnail_url: status.thumbnailUrl || video.thumbnail_url });
     } catch (error) {
       if (!staff) return NextResponse.json({ error: error.message }, { status: 503 });
     }
   }
   if (video.processing_status !== "ready" && !staff) return NextResponse.json({ error: "This video is still processing." }, { status: 409 });
   try {
-    const token = await createPlaybackToken(video.provider_asset_id);
-    return NextResponse.json({ ...playbackUrls(token), thumbnailUrl: video.thumbnail_url, expiresIn: 900 });
+    if (!video.playback_id) return NextResponse.json({ error: "Mux is still preparing this video." }, { status: 409 });
+    const token = await createPlaybackToken(video.playback_id);
+    return NextResponse.json({ playbackId: video.playback_id, playbackToken: token, thumbnailUrl: video.thumbnail_url, expiresIn: 900 });
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 503 });
   }

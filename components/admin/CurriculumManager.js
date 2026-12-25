@@ -20,13 +20,13 @@ export function CurriculumManager({ course, initialModules }) {
     if (!file.type.startsWith("video/")) return setMessage({ type: "error", text: "Choose a video file." });
     setUploading(lessonId); setMessage(null);
     try {
-      const urlResponse = await fetch("/api/admin/videos/upload-url", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ maxDurationSeconds: 7200 }) });
+      const urlResponse = await fetch("/api/admin/videos/upload-url", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lesson_id: lessonId }) });
       const upload = await urlResponse.json(); if (!urlResponse.ok) throw new Error(upload.error);
       const form = new FormData(); form.append("file", file);
       const uploadResponse = await fetch(upload.uploadUrl, { method: "POST", body: form }); if (!uploadResponse.ok) throw new Error("The video upload failed.");
-      const attachResponse = await fetch("/api/admin/videos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lesson_id: lessonId, provider_asset_id: upload.assetId }) });
+      const attachResponse = await fetch("/api/admin/videos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lesson_id: lessonId, upload_id: upload.uploadId }) });
       const attached = await attachResponse.json(); if (!attachResponse.ok) throw new Error(attached.error);
-      setMessage({ type: "success", text: "Video uploaded. It will appear after Cloudflare finishes processing." }); await load();
+      setMessage({ type: "success", text: "Video uploaded. It will appear after Mux finishes processing." }); await load();
     } catch (error) { setMessage({ type: "error", text: error.message }); } finally { setUploading(""); }
   }
 

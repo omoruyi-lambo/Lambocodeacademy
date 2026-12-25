@@ -5,10 +5,16 @@ import { createVideoUploadUrl, selectedVideoProvider } from "@/lib/video/provide
 export async function POST(request) {
   const context = await getAdminContext();
   if (context.response) return context.response;
-  if (selectedVideoProvider() !== "cloudflare_stream") return NextResponse.json({ error: "The selected video provider is not supported yet." }, { status: 503 });
+  const body = await request.json();
+  if (!body.lesson_id) return NextResponse.json({ error: "lesson_id is required." }, { status: 422 });
+  const [{ count }, { data: existing }] = await Promise.all([
+    context.supabase.from("lesson_videos").select("id", { count: "exact", head: true }),
+    context.supabase.from("lesson_videos").select("id").eq("lesson_id", body.lesson_id).maybeSingle(),
+  ]);
+  if (existing) return NextResponse.json({ error: "This lesson already has a video. Remove it before uploading a replacement." }, { status: 409 });
+  if ((count ?? 0) >= 10) return NextResponse.json({ error: "Mux Free Plan limit reached: 10 stored video assets. Delete an unused asset or deliberately choose a paid plan before adding another." }, { status: 409 });
   try {
-    const body = await request.json();
-    const result = await createVideoUploadUrl({ maxDurationSeconds: Math.min(7200, Math.max(1, Number(body.maxDurationSeconds) || 7200)) });
+    const result = await createVideoUploadUrl();
     return NextResponse.json(result);
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 503 });
