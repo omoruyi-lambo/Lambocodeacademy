@@ -1,6 +1,6 @@
 import { Container } from "@/components/ui/Container";
 import { CatalogueClient } from "@/components/course/CatalogueClient";
-import { getPublishedCourses } from "@/lib/data/courses";
+import { getDatabaseCourses } from "@/lib/data/courses-server";
 import { CATEGORIES, LEVELS, STATUSES, SORT_OPTIONS } from "@/lib/data/categories";
 
 export const metadata = {
@@ -9,8 +9,8 @@ export const metadata = {
     "Browse all Lambo Code Academy technology courses. Filter by category and skill level, compare prices in NGN or USD and enroll today.",
 };
 
-export default function CoursesPage() {
-  const courses = getPublishedCourses();
+export default async function CoursesPage() {
+  const { courses, error } = await getDatabaseCourses();
   return (
     <div className="bg-surface min-h-screen">
       {/* Page header */}
@@ -28,7 +28,7 @@ export default function CoursesPage() {
         </Container>
       </div>
 
-      <CatalogueClient courses={courses} categories={CATEGORIES} levels={LEVELS} statuses={STATUSES} sortOptions={SORT_OPTIONS} />
+      <CatalogueClient courses={courses} categories={CATEGORIES} levels={LEVELS} statuses={STATUSES} sortOptions={SORT_OPTIONS} error={error} />
     </div>
   );
 }

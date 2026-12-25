@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { BookOpen, User, Settings, LogOut, LayoutDashboard } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { getUser, getProfile } from "@/lib/auth/index";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Dashboard" };
 
@@ -65,6 +66,12 @@ export default async function DashboardPage() {
     "Student";
 
   const displayEmail = profile?.email || user.email || "";
+  const supabase = await createClient();
+  const { data: enrollments } = await supabase
+    .from("enrollments")
+    .select("id, enrollment_status, enrolled_at, course:courses(id, title, slug, thumbnail_url)")
+    .eq("student_id", user.id)
+    .order("enrolled_at", { ascending: false });
 
   return (
     <div className="bg-surface min-h-screen">
@@ -166,8 +173,7 @@ export default async function DashboardPage() {
               ))}
             </div>
 
-            {/* Courses placeholder */}
-            <div className="mt-6 rounded-xl border border-navy/10 bg-white p-6 text-center">
+            {enrollments?.length ? <div className="mt-6 rounded-xl border border-navy/10 bg-white p-6"><h2 className="font-semibold text-navy">My courses</h2><div className="mt-4 grid gap-3 sm:grid-cols-2">{enrollments.map((enrollment) => <Link key={enrollment.id} href={`/courses/${enrollment.course?.slug}`} className="rounded-xl border border-navy/10 p-4 hover:border-orange/40"><p className="font-medium text-navy">{enrollment.course?.title}</p><p className="mt-1 text-xs capitalize text-ink/50">{enrollment.enrollment_status}</p></Link>)}</div></div> : <div className="mt-6 rounded-xl border border-navy/10 bg-white p-6 text-center">
               <BookOpen
                 className="mx-auto h-8 w-8 text-navy/20"
                 aria-hidden="true"
@@ -183,7 +189,7 @@ export default async function DashboardPage() {
               >
                 Browse courses
               </Link>
-            </div>
+            </div>}
           </main>
         </div>
       </Container>

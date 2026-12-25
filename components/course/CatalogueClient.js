@@ -108,7 +108,7 @@ const DEFAULT_FILTERS = {
   sort: "newest",
 };
 
-export function CatalogueClient({ courses, categories, levels, statuses = [], sortOptions }) {
+export function CatalogueClient({ courses, categories, levels, statuses = [], sortOptions, error }) {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [currency, setCurrency] = useState(siteConfig.defaultCurrency);
   const [showFilters, setShowFilters] = useState(false);
@@ -325,7 +325,9 @@ export function CatalogueClient({ courses, categories, levels, statuses = [], so
             )}
           </p>
 
-          {results.length === 0 ? (
+          {error ? (
+            <div className="rounded-2xl border border-orange/20 bg-orange/5 p-8 text-center"><h2 className="text-lg font-semibold text-navy">Catalogue unavailable</h2><p className="mt-2 text-sm text-ink/65">{error}</p></div>
+          ) : results.length === 0 ? (
             <div className="grid">
               <EmptyState hasFilters={hasFilters} onClear={clearFilters} />
             </div>
