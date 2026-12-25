@@ -1,4 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
+import { loadEnvConfig } from "@next/env";
+
+loadEnvConfig(process.cwd());
 
 const email = process.argv[2]?.trim();
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
