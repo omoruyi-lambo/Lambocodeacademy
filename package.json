@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "admin:promote": "node scripts/promote-admin.mjs"
+    "admin:promote": "node scripts/promote-admin.mjs",
+    "test:course": "node --env-file=.env scripts/setup-test-course.mjs"
   },
   "dependencies": {
     "@mux/mux-player-react": "^3.14.1",
