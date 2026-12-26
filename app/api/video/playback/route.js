@@ -14,7 +14,7 @@ export async function GET(request) {
   const staff = profile?.role === "admin" || (profile?.role === "instructor" && lesson.course.instructor_id === user.id);
   if (!staff && (!lesson.is_published || lesson.course.status !== "available")) return NextResponse.json({ error: "This lesson is not available." }, { status: 403 });
   if (!staff) {
-    const { data: enrollment } = await supabase.from("enrollments").select("id").eq("student_id", user.id).eq("course_id", lesson.course_id).eq("enrollment_status", "enrolled").maybeSingle();
+    const { data: enrollment } = await supabase.from("enrollments").select("id").eq("student_id", user.id).eq("course_id", lesson.course_id).in("enrollment_status", ["enrolled", "completed"]).maybeSingle();
     if (!enrollment) return NextResponse.json({ error: "You must be enrolled in this course." }, { status: 403 });
   }
   const { data: video } = await supabase.from("lesson_videos").select("provider, provider_asset_id, playback_id, processing_status, thumbnail_url, metadata").eq("lesson_id", lessonId).maybeSingle();
