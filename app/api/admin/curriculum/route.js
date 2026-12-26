@@ -28,7 +28,7 @@ export async function POST(request) {
   }
   if (body.type === "lesson") {
     const { data: last } = await context.supabase.from("lessons").select("lesson_order").eq("course_id", body.course_id).order("lesson_order", { ascending: false }).limit(1).maybeSingle();
-    const { data, error } = await context.supabase.from("lessons").insert({ course_id: body.course_id, module_id: body.module_id || null, title: String(body.title ?? "New lesson").trim(), description: String(body.description ?? "").trim(), lesson_order: (last?.lesson_order ?? 0) + 1, video_url: body.video_url || null, estimated_duration: body.estimated_duration || null, resources: Array.isArray(body.resources) ? body.resources : [], is_published: false }).select().single();
+    const { data, error } = await context.supabase.from("lessons").insert({ course_id: body.course_id, module_id: body.module_id || null, title: String(body.title ?? "New lesson").trim(), description: String(body.description ?? "").trim(), lesson_order: (last?.lesson_order ?? 0) + 1, video_url: body.video_url || null, estimated_duration: body.estimated_duration || null, resources: Array.isArray(body.resources) ? body.resources : [], is_published: false, is_free_preview: Boolean(body.is_free_preview) }).select().single();
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     await context.supabase.from("audit_logs").insert({ actor_id: context.user.id, action: "lesson.created", entity_type: "lesson", entity_id: data.id, metadata: { course_id: body.course_id } });
     return NextResponse.json({ item: data }, { status: 201 });
@@ -44,7 +44,7 @@ export async function PATCH(request) {
   const table = body.type === "module" ? "course_modules" : body.type === "lesson" ? "lessons" : null;
   if (!table) return NextResponse.json({ error: "Unknown curriculum item type." }, { status: 422 });
   const payload = {};
-  ["title", "description", "module_order", "lesson_order", "module_id", "video_url", "estimated_duration", "is_published", "resources"].forEach((key) => { if (body[key] !== undefined) payload[key] = body[key]; });
+  ["title", "description", "module_order", "lesson_order", "module_id", "video_url", "estimated_duration", "is_published", "is_free_preview", "resources"].forEach((key) => { if (body[key] !== undefined) payload[key] = body[key]; });
   const { data, error } = await context.supabase.from(table).update(payload).eq("id", body.id).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ item: data });
