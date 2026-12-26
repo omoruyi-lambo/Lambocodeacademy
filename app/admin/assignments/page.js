@@ -1,3 +1,14 @@
 import { createClient } from "@/lib/supabase/server";
+import { AssessmentManager } from "@/components/admin/AssessmentManager";
+import { SubmissionReview } from "@/components/admin/SubmissionReview";
 
-export default async function AdminAssignmentsPage() { const supabase = await createClient(); const { data: assignments } = await supabase.from("assignments").select("id, title, due_date, course:courses(title)").order("created_at", { ascending: false }); return <div><p className="text-sm font-semibold uppercase tracking-[0.18em] text-orange">Assessment</p><h1 className="mt-2 text-3xl font-bold text-navy">Assignments</h1><p className="mt-2 text-sm text-ink/60">Assignments and submissions will be manageable here once course assessment content is prepared.</p><div className="mt-8 overflow-hidden rounded-xl border border-navy/10 bg-white divide-y divide-navy/8">{assignments?.length ? assignments.map((assignment) => <div key={assignment.id} className="p-5"><p className="font-medium text-navy">{assignment.title}</p><p className="mt-1 text-sm text-ink/55">{assignment.course?.title || "Course unavailable"}{assignment.due_date ? ` · Due ${new Date(assignment.due_date).toLocaleDateString()}` : ""}</p></div>) : <p className="p-10 text-center text-sm text-ink/55">No assignments yet.</p>}</div></div>; }
+export default async function AdminAssignmentsPage() {
+  const supabase = await createClient();
+  const [{ data: courses }, { data: assignments }, { data: quizzes }, { data: submissions }] = await Promise.all([
+    supabase.from("courses").select("id, title").order("title"),
+    supabase.from("assignments").select("id, title, max_marks, is_published, course:courses(title)").eq("is_archived", false).order("created_at", { ascending: false }),
+    supabase.from("quizzes").select("id, title, max_attempts, is_published, course:courses(title)").order("created_at", { ascending: false }),
+    supabase.from("assignment_submissions").select("id, assignment_id, student_id, submission_text, submission_url, submitted_at, status, marks, feedback, assignment:assignments(title, max_marks), student:profiles(full_name, email)").order("submitted_at", { ascending: false }),
+  ]);
+  return <><AssessmentManager courses={courses ?? []} initialAssignments={assignments ?? []} initialQuizzes={quizzes ?? []} /><SubmissionReview submissions={submissions ?? []} /></>;
+}
