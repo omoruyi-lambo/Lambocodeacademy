@@ -10,6 +10,7 @@ import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
 import { FormField } from "@/components/auth/FormField";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { StatusMessage } from "@/components/auth/StatusMessage";
+import { TurnstileWidget } from "@/components/auth/TurnstileWidget";
 
 /* ── Input shared style ─────────────────────────────────────── */
 const inputCls =
@@ -21,9 +22,10 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const rawRedirect = searchParams.get("redirect");
 
-  const [fields, setFields] = useState({ email: "", password: "" });
+  const [fields, setFields] = useState({ email: "", password: "", turnstileToken: "" });
   const [fieldErrors, setFieldErrors] = useState({});
   const [status, setStatus] = useState(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [isPending, startTransition] = useTransition();
 
   const set = (key) => (e) =>
@@ -45,9 +47,13 @@ function LoginForm() {
 
     startTransition(async () => {
       try {
+        const guard = await fetch("/api/auth/guard", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "login", email: fields.email, turnstileToken: fields.turnstileToken }) });
+        const guardResult = await guard.json();
+        setCaptchaReset((value) => value + 1);
+        if (!guard.ok) { setStatus({ type: "error", message: guardResult.error || "Security verification failed." }); return; }
         const supabase = createClient();
         const { error } = await supabase.auth.signInWithPassword({
-          email: fields.email.trim(),
+          email: guardResult.email,
           password: fields.password,
         });
         if (error) {
@@ -96,6 +102,8 @@ function LoginForm() {
               placeholder="ada@example.com" className={inputCls}
             />
           </FormField>
+
+          <TurnstileWidget action="login" resetKey={captchaReset} onToken={(token) => setFields((prev) => ({ ...prev, turnstileToken: token }))} />
 
           <FormField id="password" label="Password" error={fieldErrors.password} required>
             <PasswordInput

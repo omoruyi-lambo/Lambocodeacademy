@@ -47,7 +47,12 @@ export async function proxy(request) {
 
   // Calling getUser() triggers token refresh if needed.
   // Ignore the result here — per-page guards handle redirects.
-  await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  const protectedPath = request.nextUrl.pathname.startsWith("/dashboard") || request.nextUrl.pathname.startsWith("/admin") || request.nextUrl.pathname.startsWith("/api/student") || request.nextUrl.pathname.startsWith("/api/video") || request.nextUrl.pathname.startsWith("/api/lesson-resources") || request.nextUrl.pathname === "/api/payments/checkout";
+  if (protectedPath && user && !user.email_confirmed_at) {
+    if (request.nextUrl.pathname.startsWith("/api/")) return NextResponse.json({ error: "Email verification required." }, { status: 403 });
+    return NextResponse.redirect(new URL(`/login?redirect=${encodeURIComponent(request.nextUrl.pathname)}`, request.url));
+  }
 
   return response;
 }

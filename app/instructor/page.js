@@ -1,0 +1,15 @@
+import Link from "next/link";
+import { BookOpen, ClipboardList, Users } from "lucide-react";
+import { getInstructorContext } from "@/lib/auth/instructor-api";
+
+export default async function InstructorOverviewPage() {
+  const { supabase, user } = await getInstructorContext();
+  const [{ data: primary }, { data: assigned }] = await Promise.all([supabase.from("courses").select("id, title, slug, status").eq("instructor_id", user.id), supabase.from("instructor_course_assignments").select("course_id").eq("instructor_id", user.id)]);
+  const ids = [...new Set([...(primary ?? []).map((row) => row.id), ...(assigned ?? []).map((row) => row.course_id)])];
+  const { data: courses } = ids.length ? await supabase.from("courses").select("id, title, slug, status").in("id", ids).order("title") : { data: [] };
+  const { count: students } = ids.length ? await supabase.from("enrollments").select("student_id", { count: "exact", head: true }).in("course_id", ids).in("enrollment_status", ["enrolled", "completed"]) : { count: 0 };
+  const { data: assignments } = ids.length ? await supabase.from("assignments").select("id").in("course_id", ids) : { data: [] };
+  const { count: pending } = assignments?.length ? await supabase.from("assignment_submissions").select("id", { count: "exact", head: true }).eq("status", "submitted").in("assignment_id", assignments.map((row) => row.id)) : { count: 0 };
+  const stats = [["Assigned courses", courses?.length ?? 0, BookOpen], ["Enrolled students", students ?? 0, Users], ["Pending submissions", pending ?? 0, ClipboardList]];
+  return <div><p className="text-sm font-semibold uppercase tracking-[0.18em] text-orange">Instructor overview</p><h1 className="mt-2 text-3xl font-bold text-navy">Your teaching workspace</h1><p className="mt-2 text-sm text-ink/60">Manage only the courses and learners assigned to you.</p><div className="mt-8 grid gap-4 sm:grid-cols-3">{stats.map(([label, value, Icon]) => <div key={label} className="rounded-xl border border-navy/10 bg-white p-5"><Icon className="h-5 w-5 text-orange" /><p className="mt-5 text-3xl font-bold text-navy">{value}</p><p className="mt-1 text-sm text-ink/55">{label}</p></div>)}</div><section className="mt-8 rounded-xl border border-navy/10 bg-white p-6"><div className="flex items-center justify-between gap-4"><div><h2 className="text-xl font-bold text-navy">My courses</h2><p className="mt-1 text-sm text-ink/55">Course access is controlled by administrator assignments.</p></div><Link href="/instructor/courses" className="text-sm font-semibold text-orange">View all</Link></div><div className="mt-5 divide-y divide-navy/8">{courses?.length ? courses.map((course) => <div key={course.id} className="flex items-center justify-between gap-4 py-4"><div><p className="font-medium text-navy">{course.title}</p><p className="mt-1 text-xs text-ink/50">{course.status}</p></div><Link href={`/instructor/courses/${course.id}`} className="text-sm font-medium text-orange">Open</Link></div>) : <p className="py-6 text-sm text-ink/55">No courses have been assigned yet.</p>}</div></section></div>;
+}

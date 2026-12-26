@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Supabase auth callback handler.
@@ -24,6 +25,16 @@ export async function GET(request) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user?.email) {
+        const admin = createAdminClient();
+        const { data: invitation } = await admin.from("instructor_invitations").select("id").eq("email", user.email.toLowerCase()).eq("status", "pending").gt("expires_at", new Date().toISOString()).maybeSingle();
+        if (invitation) {
+          await admin.from("profiles").update({ role: "instructor" }).eq("id", user.id);
+          await admin.from("instructor_profiles").upsert({ id: user.id, approval_status: "pending" });
+          await admin.from("instructor_invitations").update({ status: "accepted", accepted_at: new Date().toISOString() }).eq("id", invitation.id);
+        }
+      }
       return NextResponse.redirect(`${origin}${safeNext}`);
     }
   }

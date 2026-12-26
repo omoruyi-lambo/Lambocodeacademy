@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { consumeRateLimit, recordSecurityEvent } from "@/lib/security/abuse";
 
 /**
  * POST /api/contact
@@ -31,6 +32,16 @@ function validatePayload({ name, email, subject, message }) {
 }
 
 export async function POST(request) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  try {
+    const limit = await consumeRateLimit(`contact:ip:${ip}`, 5, 3600);
+    if (!limit.allowed) {
+      await recordSecurityEvent({ action: "rate_limit.exceeded", metadata: { endpoint: "contact" } });
+      return NextResponse.json({ error: "Too many submissions. Please try again later." }, { status: 429, headers: { "Retry-After": String(limit.retryAfter) } });
+    }
+  } catch {
+    return NextResponse.json({ error: "This service is temporarily unavailable. Please try again later." }, { status: 503 });
+  }
   let body;
   try {
     body = await request.json();

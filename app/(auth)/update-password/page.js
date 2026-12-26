@@ -26,8 +26,8 @@ export default function UpdatePasswordPage() {
   function validate() {
     const e = {};
     if (!fields.password) e.password = "New password is required.";
-    else if (fields.password.length < 8)
-      e.password = "Password must be at least 8 characters.";
+    else if (fields.password.length < 12)
+      e.password = "Password must be at least 12 characters.";
     if (!fields.confirmPassword)
       e.confirmPassword = "Please confirm your new password.";
     else if (fields.password !== fields.confirmPassword)

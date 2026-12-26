@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
 import { FormField } from "@/components/auth/FormField";
 import { StatusMessage } from "@/components/auth/StatusMessage";
+import { TurnstileWidget } from "@/components/auth/TurnstileWidget";
 
 const HERO_IMAGE =
   "https://images.unsplash.com/photo-1587614382346-4ec70e388b28?auto=format&fit=crop&w=900&q=80";
@@ -16,8 +17,10 @@ const inputCls =
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
   const [emailError, setEmailError] = useState("");
   const [status, setStatus] = useState(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [isPending, startTransition] = useTransition();
 
   function handleSubmit(e) {
@@ -33,10 +36,14 @@ export default function ForgotPasswordPage() {
 
     startTransition(async () => {
       try {
+        const guard = await fetch("/api/auth/guard", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reset", email, turnstileToken }) });
+        const guardResult = await guard.json();
+        setCaptchaReset((value) => value + 1);
+        if (!guard.ok) { setStatus({ type: "error", message: guardResult.error || "Security verification failed." }); return; }
         const supabase = createClient();
         const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
         // Always called regardless of whether the email exists — prevents enumeration.
-        await supabase.auth.resetPasswordForEmail(email.trim(), {
+        await supabase.auth.resetPasswordForEmail(guardResult.email, {
           redirectTo: `${siteUrl}/auth/callback?next=/update-password`,
         });
         setStatus({
@@ -88,6 +95,8 @@ export default function ForgotPasswordPage() {
                 placeholder="ada@example.com" className={inputCls}
               />
             </FormField>
+
+            <TurnstileWidget action="reset" resetKey={captchaReset} onToken={setTurnstileToken} />
 
             <button
               type="submit" disabled={isPending}

@@ -8,6 +8,7 @@ import { AuthSplitLayout } from "@/components/auth/AuthSplitLayout";
 import { FormField } from "@/components/auth/FormField";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { StatusMessage } from "@/components/auth/StatusMessage";
+import { TurnstileWidget } from "@/components/auth/TurnstileWidget";
 
 const inputCls =
   "h-12 w-full rounded-xl border border-navy/15 bg-white px-4 text-sm text-ink placeholder:text-ink/40 focus:border-orange focus:outline-none focus:ring-2 focus:ring-orange/30";
@@ -19,7 +20,7 @@ function validate({ fullName, email, password, confirmPassword, agreed }) {
   if (!email.trim()) e.email = "Email address is required.";
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = "Enter a valid email address.";
   if (!password) e.password = "Password is required.";
-  else if (password.length < 8) e.password = "Password must be at least 8 characters.";
+  else if (password.length < 12) e.password = "Password must be at least 12 characters.";
   if (!confirmPassword) e.confirmPassword = "Please confirm your password.";
   else if (password !== confirmPassword) e.confirmPassword = "Passwords do not match.";
   if (!agreed) e.agreed = "You must agree to the terms to register.";
@@ -28,10 +29,11 @@ function validate({ fullName, email, password, confirmPassword, agreed }) {
 
 export default function RegisterPage() {
   const [fields, setFields] = useState({
-    fullName: "", email: "", password: "", confirmPassword: "", agreed: false,
+    fullName: "", email: "", password: "", confirmPassword: "", agreed: false, turnstileToken: "",
   });
   const [fieldErrors, setFieldErrors] = useState({});
   const [status, setStatus] = useState(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [isPending, startTransition] = useTransition();
 
   const set = (key) => (e) =>
@@ -49,10 +51,14 @@ export default function RegisterPage() {
 
     startTransition(async () => {
       try {
+        const guard = await fetch("/api/auth/guard", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "register", email: fields.email, turnstileToken: fields.turnstileToken }) });
+        const guardResult = await guard.json();
+        setCaptchaReset((value) => value + 1);
+        if (!guard.ok) { setStatus({ type: "error", message: guardResult.error || "Security verification failed." }); return; }
         const supabase = createClient();
         const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
         const { error } = await supabase.auth.signUp({
-          email: fields.email.trim(),
+          email: guardResult.email,
           password: fields.password,
           options: {
             data: { full_name: fields.fullName.trim() },
@@ -133,9 +139,11 @@ export default function RegisterPage() {
               <PasswordInput
                 id="password" autoComplete="new-password"
                 value={fields.password} onChange={set("password")}
-                placeholder="At least 8 characters"
+                placeholder="At least 12 characters"
               />
             </FormField>
+
+            <TurnstileWidget action="register" resetKey={captchaReset} onToken={(token) => setFields((prev) => ({ ...prev, turnstileToken: token }))} />
 
             <FormField id="confirmPassword" label="Confirm password" error={fieldErrors.confirmPassword} required>
               <PasswordInput

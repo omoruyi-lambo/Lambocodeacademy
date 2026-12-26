@@ -1,0 +1,11 @@
+import { notFound } from "next/navigation";
+import { getInstructorContext } from "@/lib/auth/instructor-api";
+
+export default async function InstructorCoursePage({ params }) {
+  const { supabase } = await getInstructorContext();
+  const { id } = await params;
+  const { data: course } = await supabase.from("courses").select("id, title, description, status, price").eq("id", id).maybeSingle();
+  if (!course) notFound();
+  const [{ data: modules }, { data: lessons }, { count: enrolments }] = await Promise.all([supabase.from("course_modules").select("id, title, description, module_order").eq("course_id", id).order("module_order"), supabase.from("lessons").select("id, title, is_published, lesson_order").eq("course_id", id).order("lesson_order"), supabase.from("enrollments").select("id", { count: "exact", head: true }).eq("course_id", id).in("enrollment_status", ["enrolled", "completed"])]);
+  return <div><p className="text-sm font-semibold uppercase tracking-[0.18em] text-orange">Course workspace</p><h1 className="mt-2 text-3xl font-bold text-navy">{course.title}</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-ink/60">{course.description}</p><div className="mt-8 grid gap-4 sm:grid-cols-3"><div className="rounded-xl border border-navy/10 bg-white p-5"><p className="text-2xl font-bold text-navy">{enrolments ?? 0}</p><p className="mt-1 text-sm text-ink/55">Enrolled students</p></div><div className="rounded-xl border border-navy/10 bg-white p-5"><p className="text-2xl font-bold text-navy">{modules?.length ?? 0}</p><p className="mt-1 text-sm text-ink/55">Modules</p></div><div className="rounded-xl border border-navy/10 bg-white p-5"><p className="text-2xl font-bold text-navy">{lessons?.length ?? 0}</p><p className="mt-1 text-sm text-ink/55">Lessons</p></div></div><section className="mt-8 rounded-xl border border-navy/10 bg-white p-6"><h2 className="text-xl font-bold text-navy">Curriculum</h2><div className="mt-4 divide-y divide-navy/8">{lessons?.length ? lessons.map((lesson) => <div key={lesson.id} className="flex justify-between py-3 text-sm"><span className="text-navy">{lesson.lesson_order}. {lesson.title}</span><span className="text-ink/50">{lesson.is_published ? "Published" : "Draft"}</span></div>) : <p className="py-5 text-sm text-ink/55">No lessons yet.</p>}</div></section></div>;
+}
